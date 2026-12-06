@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* colours are real css variables so a section (the night arena) can re-theme its secondary text */
+@theme {
+  --color-ink: #0D0F12;
+  --color-jam: #D7192F;
+  --color-jamink: #B3122A;
+  --color-cream: #FFF4E2;
+  --color-mar: #F28C1B;
+  --color-fg2: #474C55;
+  --color-fg3: #696F79;
+  --color-line: #E3E5E8;
+}
+
+@theme inline {
+  --font-sans: var(--font-hanken), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-sofia), "Arial Narrow", sans-serif;
+}
+
+html, body { background: #FFF4E2; color: #0D0F12; }
+body { font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+.font-display { font-family: var(--font-display); font-weight: 900; letter-spacing: -0.01em; }
+.press { transition: transform .1s; }
+.press:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .press:active { transform: none; } }
+
+@keyframes shake { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-6px,2px)} 40%{transform:translate(6px,-2px)} 60%{transform:translate(-4px,1px)} 80%{transform:translate(4px,-1px)} }
+.shake { animation: shake .35s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+
+/* decorative blobs, pulses and tickers must never make the page scroll sideways on a phone */
+html,
+body {
+  overflow-x: clip;
+}
+
+
+/* ---------- the brand fight at night: the stage the game moves onto once the bell rings ---------- */
+:root {
+  --ease-snap: cubic-bezier(.2, .9, .25, 1.15);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --dur-fast: .16s;
+  --dur-base: .32s;
+  --z-stage: 0;
+  --z-overlay: 60;
+  --z-curtain: 100;
+}
+.arena-dark {
+  color: var(--color-cream);
+  --color-fg2: rgba(255, 244, 226, .74);
+  --color-fg3: rgba(255, 244, 226, .52);
+  --color-line: rgba(255, 244, 226, .14);
+}
+/* light panels inside the arena keep their daytime text colours */
+.arena-dark :is(.bg-white, .bg-cream) {
+  color: var(--color-ink);
+  --color-fg2: #474C55;
+  --color-fg3: #696F79;
+  --color-line: #E3E5E8;
+}
+/* faint HUD grid on the night stage */
+.hud-grid {
+  background-color: #0D0F12;
+  background-image:
+    linear-gradient(rgba(215, 25, 47, .09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(215, 25, 47, .09) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 0%, rgba(242, 140, 27, .16), transparent 60%);
+  background-size: 44px 44px, 44px 44px, 100% 100%;
+}
+:focus-visible { outline: 3px solid #F28C1B; outline-offset: 3px; }
+/* the brand corners show focus with their own glow, underline and status pill */
+.vs-input:focus-visible { outline: none; }
+html.night { background: #0D0F12; transition: background-color .5s; }
+html.night body { background: transparent; }
