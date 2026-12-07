@@ -339,7 +339,9 @@ export function digestText(d: SiteDigest) {
       ? "note: this brand's homepage could not be read (it turns automated readers away or couldn't be found). everything here comes from the public sources or user notes listed below, not from the homepage. judge only what these sources say. for tagline, only quote a slogan that appears in them word for word; if none, say no homepage headline could be read and give tagline a middling 5. never invent homepage copy."
       : "",
     ...evidenceLines(d.evidence),
-    `social handles linked from the homepage: ${d.socials?.length ? d.socials.map((s) => `${s.platform} ${s.handle}`).join(", ") : "none found"}`,
+    `the brand's official social accounts (linked from its homepage or its matched wikidata entry): ${
+      d.socials?.length ? d.socials.map((s) => `${s.platform} ${s.handle}${s.read ? ` (${s.stat}, profile read above)` : " (profile not read)"}`).join(", ") : "none found"
+    }`,
     d.reddit
       ? `reddit threads mentioning it (title · subreddit · upvotes · comments): ${d.reddit.length ? d.reddit.map((p) => `"${p.title}" · r/${p.subreddit} · ${p.score} · ${p.comments}`).join(" / ") : "none found in the last year"}`
       : "",
@@ -354,6 +356,7 @@ const KIND_LABEL: Record<Evidence["kind"], string> = {
   profile: "public company profile",
   "search-summary": "summary of live google search results",
   snippet: "search-result snippet (full page not read)",
+  social: "the brand's own social profile, read through the platform's official api",
   user: "supplied by the user, not verified",
 };
 

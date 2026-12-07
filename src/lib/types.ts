@@ -41,6 +41,9 @@ export interface Social {
   platform: "instagram" | "x" | "linkedin" | "youtube" | "facebook" | "threads" | "pinterest" | "tiktok";
   handle: string;
   url: string;
+  found?: "homepage" | "wikidata"; // where we learned this handle is the brand's own
+  read?: boolean; // its public profile was read through the platform's official api
+  stat?: string; // e.g. "1.2M subscribers", only when read
 }
 
 export interface RedditPost {
@@ -109,9 +112,10 @@ export interface FullReport {
  * profile: a public company profile (wikipedia), matched to the brand
  * search-summary: an AI summary written from live search results (sources listed)
  * snippet: a search-result snippet (the full page was NOT read)
+ * social: the brand's own social profile (bio, numbers, recent posts) read through the platform's official api
  * user: text the person typed or pasted (not verified by us)
  */
-export type EvidenceKind = "homepage" | "homepage-google" | "profile" | "search-summary" | "snippet" | "user";
+export type EvidenceKind = "homepage" | "homepage-google" | "profile" | "search-summary" | "snippet" | "social" | "user";
 
 export interface Evidence {
   kind: EvidenceKind;
@@ -122,6 +126,8 @@ export interface Evidence {
   retrieved: string; // ISO date it was fetched
   verified?: boolean; // profile: its official website matches the brand's domain
   links?: { title: string; url: string }[]; // search-summary: the results it was written from
+  socials?: Social[]; // profile: official handles listed on a verified wikidata entry
+  platform?: Social["platform"]; // social: which network
 }
 
 export type StepStatus = "running" | "ok" | "failed" | "skipped" | "empty";

@@ -3,14 +3,18 @@ import { ScrapeError, normalizeUrl, pageId, type SiteDigest } from "@/lib/scrape
 import { looksLikeLink, resolveBrand, type Resolved } from "@/lib/resolve";
 import { PROVIDERS, type Provider } from "./providers";
 import { cut, squash, today } from "./net";
+import { mergeHandles } from "./social/handles";
+import { SOCIAL_READERS, type SocialReader } from "./social/readers";
 
 // The brand research engine.
 // 1. work out what was typed (name, domain or full link)
 // 2. read the official homepage (directly, then through Google's fetcher)
 // 3. ask public sources about the brand: always the free profile; when the homepage can't be read,
 //    also live search and any paid search API that's configured
-// 4. add anything the user pasted, clearly marked as theirs
-// 5. if there still isn't enough to judge fairly, stop and ask the user for it (never invent)
+// 4. read the brand's own instagram, youtube and x profiles through their official apis
+//    (handles come only from the homepage's links or a wikidata entry matched to the brand)
+// 5. add anything the user pasted, clearly marked as theirs
+// 6. if there still isn't enough to judge fairly, stop and ask the user for it (never invent)
 
 export type InputKind = "url" | "domain" | "name";
 
@@ -54,6 +58,7 @@ export interface ResearchOptions {
   onStep?: (s: SourceStep) => void;
   resolve?: typeof resolveBrand; // swapped in tests
   providers?: Provider[]; // swapped in tests
+  socialReaders?: SocialReader[]; // swapped in tests
 }
 
 export async function researchBrand(typed: string, hints: Record<string, string[]>, opts: ResearchOptions = {}): Promise<ResearchResult> {
@@ -132,7 +137,30 @@ export async function researchBrand(typed: string, hints: Record<string, string[
     });
   for (const found of await Promise.all(runs)) evidence.push(...found);
 
-  // --- 3. the user's own notes
+  // --- 3. the brand's own social profiles
+  const listed = evidence.filter((e) => e.kind === "profile" && e.verified).flatMap((e) => e.socials || []);
+  const handles = mergeHandles(site?.socials, listed);
+  await Promise.all(
+    (opts.socialReaders ?? SOCIAL_READERS).map(async (r) => {
+      const id = `social-${r.platform}`;
+      const h = handles.find((s) => s.platform === r.platform);
+      if (!h) return step({ id, label: r.label, status: "empty", note: `no ${r.platform} account linked from the homepage or a matching public profile` });
+      if (!r.available()) return step({ id, label: r.label, status: "skipped", note: `${h.handle} found, not read: no ${r.platform} api access on this server` });
+      step({ id, label: r.label, status: "running", note: h.handle });
+      try {
+        const got = await r.read(h);
+        if (!got) return step({ id, label: r.label, status: "empty", note: `${h.handle}: no public profile the official api can read` });
+        evidence.push(got.evidence);
+        h.read = true;
+        h.stat = got.stat;
+        step({ id, label: r.label, status: "ok", note: `${h.handle} · ${got.stat}` });
+      } catch (e) {
+        step({ id, label: r.label, status: "failed", note: `${h.handle}: ${e instanceof Error ? e.message : "failed"}` });
+      }
+    }),
+  );
+
+  // --- 4. the user's own notes
   if (notes) {
     evidence.push({ kind: "user", title: "your notes", source: "you", text: notes, retrieved: today() });
     step({ id: "user", label: "your notes", status: "ok", note: `${notes.split(/\s+/).length} words, marked as yours` });
@@ -152,6 +180,7 @@ export async function researchBrand(typed: string, hints: Record<string, string[
   } else {
     site.evidence = extra;
   }
+  site.socials = handles;
 
   const verifiedProfile = extra.some((e) => e.kind === "profile" && e.verified);
   const confidence: BrandResearch["confidence"] =

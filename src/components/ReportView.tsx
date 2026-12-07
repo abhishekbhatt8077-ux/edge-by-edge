@@ -163,13 +163,24 @@ function Socials({ domain, socials }: { domain: string; socials?: Social[] }) {
           🌐 {domain}
         </a>
         {(socials || []).map((s) => (
-          <a key={s.platform} href={s.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line bg-white px-2.5 py-1 text-[12px] font-semibold">
+          <a
+            key={s.platform}
+            href={s.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={s.read ? "profile read through the official api" : "account found, profile not read"}
+            className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold ${s.read ? "border-ink bg-white" : "border-dashed border-line bg-white/60 text-fg2"}`}
+          >
             <span className="mr-1 font-black">{ICON[s.platform]}</span>
             {s.handle}
+            {s.read && s.stat && <span className="ml-1 font-normal text-fg3">· {s.stat}</span>}
           </a>
         ))}
       </div>
-      {socials && socials.length === 0 && <p className="mt-1.5 text-[12px] text-fg3">no social handles linked from the homepage, which costs a little on branding.</p>}
+      {socials && socials.some((s) => !s.read && (s.platform === "instagram" || s.platform === "youtube" || s.platform === "x")) && (
+        <p className="mt-1.5 text-[12px] text-fg3">dashed handles were found but not read. we only read profiles through each platform&apos;s official api.</p>
+      )}
+      {socials && socials.length === 0 && <p className="mt-1.5 text-[12px] text-fg3">no social accounts linked from the homepage or its public profile, which costs a little on branding.</p>}
     </div>
   );
 }

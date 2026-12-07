@@ -16,13 +16,14 @@ live: https://edge-by-edge.vercel.app
 npm install
 cp .env.example .env.local   # add GEMINI_API_KEY for the ai judge (without it, a rule-based judge reads the real homepage copy)
 npm run dev
-npm test                     # research engine, input and ssrf tests (offline)
+npm test                     # research engine, social profiles, input and ssrf tests (offline)
 ```
 
 ## how a brand is researched
 1. read the official homepage directly, then through google's fetcher if the site turns us away
 2. if both fail: wikipedia (only when wikidata's official website matches the brand), google search grounded by gemini, and tavily/brave if their keys are set
-3. still not enough: the player is asked to paste a description, labelled "from you, not verified"
+3. the brand's own instagram, youtube and x: handles come only from the homepage's links or a wikidata entry matched to the brand's site, and each profile (bio, followers, recent posts) is read through the platform's official api. a network without an api key is shown as "found, not read", never scraped
+4. still not enough: the player is asked to paste a description, labelled "from you, not verified"
 
 every result lists its sources, how each was obtained, and a confidence level. nothing is invented to fill a gap.
 
@@ -34,5 +35,5 @@ every result lists its sources, how each was obtained, and a confidence level. n
 
 ## deploy (vercel)
 1. import the repo in vercel
-2. env vars (server only): `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_KEY`; optional `TAVILY_API_KEY`, `BRAVE_SEARCH_API_KEY`, `ANTHROPIC_API_KEY`
+2. env vars (server only): `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_KEY`; optional `TAVILY_API_KEY`, `BRAVE_SEARCH_API_KEY`, `ANTHROPIC_API_KEY`, and for social profiles `YOUTUBE_API_KEY`, `X_BEARER_TOKEN`, `INSTAGRAM_ACCESS_TOKEN` + `INSTAGRAM_BUSINESS_ID`
 3. run `supabase.sql` once in supabase. without supabase, counts go to a local file that won't survive on vercel.

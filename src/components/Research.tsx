@@ -174,6 +174,7 @@ const KIND: Record<Evidence["kind"], { label: string; cls: string }> = {
   profile: { label: "public profile", cls: "bg-[#1D3B8B]/10 text-[#1D3B8B]" },
   "search-summary": { label: "summary of search results", cls: "bg-mar/15 text-[#8A4A00]" },
   snippet: { label: "search snippet · full page not read", cls: "bg-mar/15 text-[#8A4A00]" },
+  social: { label: "brand's own social profile · official api", cls: "bg-[#6B2FA3]/10 text-[#5A2690]" },
   user: { label: "from you · not verified", cls: "bg-ink/8 text-fg2" },
 };
 

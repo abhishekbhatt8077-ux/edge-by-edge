@@ -2,6 +2,7 @@ import type { Evidence } from "@/lib/types";
 import { finalHost } from "@/lib/scrape";
 import { cut, getJson, hostOf, sameSite, squash, today } from "../net";
 import type { BrandQuery, Provider } from "./types";
+import { wikidataHandles } from "../social/handles";
 
 // Wikipedia + Wikidata: free, public, no key.
 // Many brands share a name, so when we know the brand's domain we only accept the article whose
@@ -86,6 +87,9 @@ export const wikipedia: Provider = {
     const found = await findProfile(q);
     if (!found) return [];
     const { page, verified, site } = found;
+    // the brand's official social accounts, only from an entry we matched to its own website
+    const qid = page.pageprops?.wikibase_item;
+    const socials = verified && qid ? await wikidataHandles(qid) : [];
     return [
       {
         kind: "profile",
@@ -96,6 +100,7 @@ export const wikipedia: Provider = {
         retrieved: today(),
         verified,
         ...(site ? { links: [{ title: `official site listed: ${hostOf(site)}`, url: site }] } : {}),
+        ...(socials.length ? { socials } : {}),
       },
     ];
   },

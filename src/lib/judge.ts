@@ -97,7 +97,7 @@ const LINES: Record<Category, (w: string) => string> = {
 
 const ranked = (st: Stats) => [...CATEGORIES].sort((x, y) => st[y] - st[x]);
 /** lines about technology or our own reading limits, which aren't marketing judgements */
-export const TECH = /\b(javascript|js\b|html|seo|index(ing|ed)?|crawl|render(s|ing|ed)?|loads?\b|loading|unreadable|can'?t be read|couldn'?t be read|automated readers?|bots?\b|static (copy|text|html)|homepage that loads|hiding so well|wikipedia|corporate profile|profile notes|search (results?|summar(y|ies))|public (sources?|profiles?)|profile summar(y|ies)|secondary summar(y|ies)|external (sources?|profiles?)|encyclopedic)/i;
+export const TECH = /\b(javascript|js\b|html|seo|index(ing|ed)?|crawl|render(s|ing|ed)?|loads?\b|loading|unreadable|can'?t be read|couldn'?t be read|automated readers?|bots?\b|static (copy|text|html)|homepage that loads|hiding so well|wikipedia|corporate profile|profile notes|search (results?|summar(y|ies))|public (sources?|profiles?)|profile summar(y|ies)|secondary summar(y|ies)|external (sources?|profiles?)|encyclopedic|scripts?\b|snippets?\b|api\b|not read|unread)/i;
 
 function quickFighter(d: SiteDigest, avoidTop?: Category, alt = 0): Fighter & { _top: Category; _low: Category } {
   const stats = quickStats(d);
@@ -213,12 +213,13 @@ const schema = {
 };
 
 const SYSTEM = `you are the referee of "edge by edge", a playful brand fight web toy by jammie (an ai marketing teammate).
-for two brands, A and B, you get: their homepage copy, the social media handles their homepage links to, (when available) recent reddit threads that mention them, and extra sources labelled in square brackets: a public company profile, a summary of live google search results, search-result snippets, or notes supplied by the user.
-weigh sources by how reliable they are: the homepage and a verified public profile are facts; search summaries and snippets are probably right but second-hand; user notes are unverified claims. when a brand's homepage could not be read, judge it on its sources and say so in "saw" (e.g. "homepage unreadable; wikipedia describes it as ...").
+for two brands, A and B, you get: their homepage copy, their official social media accounts, (when available) recent reddit threads that mention them, and extra sources labelled in square brackets: a public company profile, the brand's own instagram, youtube or x profile (bio, follower numbers and recent posts, read through the official api), a summary of live google search results, search-result snippets, or notes supplied by the user.
+weigh sources by how reliable they are: the homepage, the brand's own social profiles and a verified public profile are facts; search summaries and snippets are probably right but second-hand; user notes are unverified claims. when a brand's homepage could not be read, judge it on its sources and say so in "saw" (e.g. "homepage unreadable; wikipedia describes it as ...").
 turn each brand into a fighting-game character based ONLY on that material.
 score each edge with this rubric:
 ${RUBRIC}
-use the reddit threads only as a signal for audience (are real people talking about it, and how), and the social handles only as a signal for branding (does it show up consistently, does the handle match the brand). never guess what is inside a social profile you were not given.
+use the reddit threads only as a signal for audience (are real people talking about it, and how).
+social profiles that were read are the brand's own words: use bios and post captions for branding (same name, voice and look as the homepage?), tagline (is the line repeated?), audience (who the posts talk to, and how many follow) and creativity (are the posts fresh or generic). quote them in "saw" like homepage copy, naming the network (e.g. instagram bio: "..."). follower counts show reach, never quality on their own: a small brand with a sharp, consistent voice can beat a big one. for an account listed as "profile not read", use only that it exists; never guess what is inside it.
 for each brand give:
 - title: a 2-3 word fighter nickname, lowercase, like "the closer" or "the culture kid"
 - stats: branding, positioning, tagline, audience, creativity, each an integer 1-10 using the rubric (avoid ties unless truly equal)

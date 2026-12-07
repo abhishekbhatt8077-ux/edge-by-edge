@@ -42,6 +42,6 @@ test("brand inputs: empty, short, same brand, sub-brand paths", () => {
 
 test("judge lines about technology or our reading limits are caught, marketing critiques pass", async () => {
   const { TECH } = await import("../src/lib/judge");
-  for (const t of ["unreadable page and very thin copy", "relies on javascript for core homepage copy", "even automated readers cannot find it", "push its value props into static html", "hidden behind corporate profile notes", "relies entirely on external public profile summaries"]) assert.equal(TECH.test(t), true, t);
+  for (const t of ["unreadable page and very thin copy", "relies on javascript for core homepage copy", "even automated readers cannot find it", "push its value props into static html", "hidden behind corporate profile notes", "relies entirely on external public profile summaries", "relies so heavily on scripts that it forgot to tell us a story", "relies on bare minimum text snippets", "its instagram was unread"]) assert.equal(TECH.test(t), true, t);
   for (const t of ["a headline that needs coffee", "plays it too safe", "talks to everyone, lands with no one"]) assert.equal(TECH.test(t), false, t);
 });
