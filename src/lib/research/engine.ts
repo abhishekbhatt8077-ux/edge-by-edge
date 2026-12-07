@@ -138,7 +138,14 @@ export async function researchBrand(typed: string, hints: Record<string, string[
   for (const found of await Promise.all(runs)) evidence.push(...found);
 
   // --- 3. the brand's own social profiles
-  const listed = evidence.filter((e) => e.kind === "profile" && e.verified).flatMap((e) => e.socials || []);
+  // wikidata is community-edited and sometimes wrong, so its handles must carry the brand's name
+  // (a youtube channel id can't, so its channel title is checked once read)
+  const core = [squash(name), squash((domain || "").split("/")[0].split(".")[0])].filter((c) => c.length >= 3);
+  const named = (s: string) => core.some((c) => squash(s).includes(c));
+  const listed = evidence
+    .filter((e) => e.kind === "profile" && e.verified)
+    .flatMap((e) => e.socials || [])
+    .filter((s) => s.platform === "youtube" || named(s.handle));
   const handles = mergeHandles(site?.socials, listed);
   await Promise.all(
     (opts.socialReaders ?? SOCIAL_READERS).map(async (r) => {
@@ -150,6 +157,10 @@ export async function researchBrand(typed: string, hints: Record<string, string[
       try {
         const got = await r.read(h);
         if (!got) return step({ id, label: r.label, status: "empty", note: `${h.handle}: no public profile the official api can read` });
+        if (h.found === "wikidata" && !named(got.evidence.title)) {
+          handles.splice(handles.indexOf(h), 1);
+          return step({ id, label: r.label, status: "empty", note: `${h.handle}: profile name doesn't match ${name}, not used` });
+        }
         evidence.push(got.evidence);
         h.read = true;
         h.stat = got.stat;

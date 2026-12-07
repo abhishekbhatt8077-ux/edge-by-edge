@@ -88,6 +88,7 @@ test("youtube is read through the official api; instagram and x without keys are
   assert.ok(calls.every((u) => u.startsWith("https://www.googleapis.com/youtube/v3/")), calls.join("\n"));
 });
 
+let wikidataInstagram = "zomato";
 test("a blocked homepage still gets the brand's instagram from its verified wikidata entry, and that's enough to judge", async () => {
   process.env.INSTAGRAM_ACCESS_TOKEN = "ig-test";
   process.env.INSTAGRAM_BUSINESS_ID = "17841400000000000";
@@ -98,7 +99,7 @@ test("a blocked homepage still gets the brand's instagram from its verified wiki
     if (url.includes("wikidata.org")) {
       const prop = new URL(url).searchParams.get("property");
       if (prop === "P856") return json({ claims: { P856: [{ mainsnak: { datavalue: { value: "https://www.zomato.com" } } }] } });
-      if (prop === "P2003") return json({ claims: { P2003: [{ rank: "normal", mainsnak: { datavalue: { value: "zomato" } } }] } });
+      if (prop === "P2003") return json({ claims: { P2003: [{ rank: "normal", mainsnak: { datavalue: { value: wikidataInstagram } } }] } });
       return json({ claims: {} });
     }
     if (url.startsWith("https://graph.facebook.com/")) {
@@ -162,4 +163,34 @@ test("old youtube /c/ links are looked up by handle, channel links by id", async
   mockFetch(youtubeApi);
   await researchBrand("boat-lifestyle.com", {}, { resolve: homepage("boat-lifestyle.com", [{ platform: "youtube", handle: "channel", url: "https://www.youtube.com/channel/UC1234567890123456789012" }]), providers: [] });
   assert.ok(calls.some((u) => u.includes("id=UC1234567890123456789012")), calls.join("\n"));
+});
+
+test("a wikidata handle that doesn't carry the brand's name is ignored (community data can be wrong)", async () => {
+  process.env.INSTAGRAM_ACCESS_TOKEN = "ig-test";
+  process.env.INSTAGRAM_BUSINESS_ID = "17841400000000000";
+  wikidataInstagram = "cxq1jnlpkwc";
+  try {
+    mockFetch((url) => {
+      if (url.includes("en.wikipedia.org/w/api.php")) {
+        return json({ query: { pages: { "1": { title: "Zomato", index: 1, extract: "Zomato is an Indian multinational restaurant aggregator and food delivery company founded in 2008 by Deepinder Goyal and Pankaj Chaddah, serving customers across hundreds of Indian cities today.", description: "Indian food delivery company", fullurl: "https://en.wikipedia.org/wiki/Zomato", pageprops: { wikibase_item: "Q8073715" } } } } });
+      }
+      if (url.includes("wikidata.org")) {
+        const prop = new URL(url).searchParams.get("property");
+        if (prop === "P856") return json({ claims: { P856: [{ mainsnak: { datavalue: { value: "https://www.zomato.com" } } }] } });
+        if (prop === "P2003") return json({ claims: { P2003: [{ rank: "normal", mainsnak: { datavalue: { value: wikidataInstagram } } }] } });
+        return json({ claims: {} });
+      }
+      return json({}, 404);
+    });
+    const r = await researchBrand("zomato.com", {}, {
+      resolve: async () => {
+        throw new ScrapeError("found it at zomato.com, but it said no (403). try another link", true, "zomato.com");
+      },
+      providers: [wikipedia],
+    });
+    assert.deepEqual(r.site.socials, []);
+    assert.ok(!calls.some((u) => u.startsWith("https://graph.facebook.com/")), "the wrong handle was never looked up");
+  } finally {
+    wikidataInstagram = "zomato";
+  }
 });
